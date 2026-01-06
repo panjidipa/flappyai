@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Flappy BATUAI</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+
+  <!-- Font retro untuk skor -->
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+
+  <style>
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      font-family: "Inter", Arial, sans-serif;
+      background: linear-gradient(180deg, #78b6ff 0%, #4b6fcc 100%);
+      color: #fff;
+    }
+
+    /* Canvas */
+    #gameCanvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      background: skyblue;
+      border: none;
+      outline: none;
+      z-index: 1;
+    }
+
+    /* Skor tetap (default hidden) */
+    #scoreDisplay {
+      position: absolute;
+      top: 60px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 36px;
+      font-weight: 900;
+      font-family: 'Press Start 2P', monospace;
+      color: #fff;
+      text-shadow: 2px 2px 0 #000;
+      z-index: 70;
+      pointer-events: none;
+      display: none; /* ⬅️ tidak muncul sebelum start */
+    }
+
+    /* Judul intro */
+    #introTitle {
+      position: absolute;
+      top: 20%;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 56px;
+      font-weight: 900;
+      text-align: center;
+      z-index: 50;
+      pointer-events: none;
+      animation: fadeIntro 1.5s ease-out;
+    }
+    #introTitle span {
+      display: inline-block;
+      padding: 0 4px;
+      text-shadow: 2px 2px 0 #333;
+    }
+    .flappy span:nth-child(1) { color: #ffeb3b; }
+    .flappy span:nth-child(2) { color: #e91e63; }
+    .flappy span:nth-child(3) { color: #2196f3; }
+    .flappy span:nth-child(4) { color: #4caf50; }
+    .flappy span:nth-child(5) { color: #9c27b0; }
+    .flappy span:nth-child(6) { color: #ff9800; }
+    .batuai span:nth-child(1) { color: #ff5722; }
+    .batuai span:nth-child(2) { color: #3f51b5; }
+    .batuai span:nth-child(3) { color: #00bcd4; }
+    .batuai span:nth-child(4) { color: #8bc34a; }
+    .batuai span:nth-child(5) { color: #ffc107; }
+    .batuai span:nth-child(6) { color: #673ab7; }
+
+    @keyframes fadeIntro {
+      0% { opacity: 0; transform: translate(-50%, -40px); }
+      100% { opacity: 1; transform: translate(-50%, 0); }
+    }
+    @keyframes fadeOutIntro {
+      0% { opacity: 1; transform: translate(-50%, 0); }
+      100% { opacity: 0; transform: translate(-50%, -40px); }
+    }
+    .fade-out { animation: fadeOutIntro 1s ease forwards; }
+
+    /* Tombol musik */
+    #musicToggle {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      background: rgba(0,0,0,0.5);
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 16px;
+      cursor: pointer;
+      z-index: 30;
+    }
+    #musicToggle:hover { background: rgba(0,0,0,0.7); }
+
+    /* Tombol start */
+    #startBtn {
+      position: absolute;
+      top: 55%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: #28a745;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 12px 24px;
+      font-size: 20px;
+      cursor: pointer;
+      z-index: 40;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+    }
+    #startBtn:hover { background: #218838; }
+
+    /* Game Over screen */
+    .game-over {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(0,0,0,0.7);
+      color: #fff;
+      padding: 24px 32px;
+      border-radius: 12px;
+      text-align: center;
+      z-index: 60;
+      box-shadow: 0 0 20px rgba(255,255,255,0.2);
+    }
+    .game-over h2 {
+      font-size: 32px;
+      margin-bottom: 12px;
+      color: #ffcc00;
+      text-shadow: 0 0 10px rgba(255,215,0,0.6);
+    }
+    .game-over p { font-size: 20px; margin: 6px 0; }
+    .hidden { display: none; }
+
+    /* Footer */
+    .footer {
+      position: absolute;
+      bottom: 10px;
+      width: 100%;
+      text-align: center;
+      font-size: 14px;
+      opacity: 0.85;
+      z-index: 20;
+    }
+  </style>
+</head>
+<body>
+  <!-- Skor tetap (default hidden, muncul saat game start) -->
+  <div id="scoreDisplay">0</div>
+
+  <!-- Judul Flappy BATUAI -->
+  <h1 id="introTitle">
+    <span class="flappy">
+      <span>F</span><span>L</span><span>A</span><span>P</span><span>P</span><span>Y</span>
+    </span><br>
+    <span class="batuai">
+      <span>B</span><span>A</span><span>T</span><span>U</span><span>A</span><span>I</span>
+    </span>
+  </h1>
+
+  <!-- Canvas -->
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Tombol Musik -->
+  <button id="musicToggle">🔊 Musik</button>
+
+  <!-- Tombol Start -->
+  <button id="startBtn">Start Game</button>
+
+  <!-- Game Over screen -->
+  <div id="gameOverScreen" class="game-over hidden">
+    <h2>💥 Game Over</h2>
+    <p id="finalScore">Score: 0</p>
+    <p id="bestScore">Best: 0</p>
+  </div>
+
+  <!-- Footer -->
+  <div class="footer">Press SPACE (PC) or TAP (HP) to flap 🪨</div>
+
+  <!-- JS -->
+  <script src="game.js"></script>
+</body>
+</html>
